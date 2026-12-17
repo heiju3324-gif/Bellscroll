@@ -6,7 +6,7 @@ import pygame
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
-    WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
+    WHITE, BLACK, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
 from entities import Background, Player, Enemy
 
@@ -51,6 +51,8 @@ class Game:
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
+        self.resume_button = pygame.Rect(WIDTH // 2 - 100, HEIGHT // 2, 200, 42)
+        self.quit_button = self.resume_button.move(0, 56)
         self.reset()
 
     def reset(self):
@@ -63,21 +65,31 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.paused = False
 
     # ---------------- 입력 ----------------
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.paused:
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if self.resume_button.collidepoint(event.pos):
+                        self.paused = False
+                    elif self.quit_button.collidepoint(event.pos):
+                        self.running = False
             elif self.on_title:
-                self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
+                self.handle_title_event(event)
             elif event.type == SPAWN_ENEMY and not self.game_over:
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    self.running = False
+                    if self.game_over:
+                        self.running = False
+                    else:
+                        self.paused = True
                 elif event.key == pygame.K_SPACE and not self.game_over:
                     bullet = self.player.shoot()
                     if bullet is not None:
@@ -101,8 +113,8 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over:
-            return  # 게임 오버면 화면(배경 포함)을 멈춤.
+        if self.game_over or self.paused:
+            return
 
         self.background.update()
         if self.on_title:
@@ -167,7 +179,23 @@ class Game:
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         if self.game_over:
             self.draw_game_over()
+        elif self.paused:
+            self.draw_pause_menu()
         pygame.display.flip()
+
+    def draw_pause_menu(self):
+        self.screen.blit(self.dark_shade, (0, 0))
+        self.draw_text(
+            "PAUSED", self.big_font, YELLOW,
+            center=(WIDTH // 2, HEIGHT // 2 - 55),
+        )
+
+        for button, label in (
+            (self.resume_button, "Resume"),
+            (self.quit_button, "Quit Game"),
+        ):
+            pygame.draw.rect(self.screen, WHITE, button, border_radius=6)
+            self.draw_text(label, self.font, BLACK, center=button.center)
 
     def draw_title(self):
         """시작 화면: 게임 이름, 플레이어 그림, 조작 안내, 깜빡이는 시작 안내."""
@@ -175,7 +203,7 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Pause in game")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
