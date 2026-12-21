@@ -45,6 +45,7 @@ SCORE_PER_ENEMY = 10
 
 # 색 (R, G, B) / 반투명 막 (R, G, B, 투명도)
 WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
 YELLOW = (255, 220, 0)
 RED = (230, 50, 50)
 HUD_SHADE = (0, 0, 0, 140)
