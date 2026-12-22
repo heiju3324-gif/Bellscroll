@@ -77,6 +77,7 @@ class Game:
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if self.resume_button.collidepoint(event.pos):
                         self.paused = False
+                        self.last_shot_ms = pygame.time.get_ticks()
                     elif self.quit_button.collidepoint(event.pos):
                         self.running = False
             elif self.on_title:
@@ -91,8 +92,7 @@ class Game:
                         self.running = False
                     else:
                         self.paused = True
-                elif event.key == pygame.K_SPACE and not self.game_over:
-                    self.try_shoot()
+       
                 # TODO(F2): 스페이스 키를 누르면 self.player.shoot() 으로 총알을 만들어
                 #           self.bullets 와 self.all_sprites 두 그룹에 넣을 것. (게임 오버 중에는 쏘지 않게)
                 elif event.key == pygame.K_r and self.game_over:
