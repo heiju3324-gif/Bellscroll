@@ -147,14 +147,16 @@ class Game:
             self.lives = 0
             self.end_game()
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
+ 
+    def update_high_score(self):
+        if self.score > self.high_score:
+            self.high_score = self.score
+            save_high_score(self.high_score)
 
     def end_game(self):
         """게임 오버 처리."""
         self.game_over = True
-
-        if self.score > self.high_score:
-            self.high_score = self.score
-            save_high_score(self.high_score)
+        self.update_high_score()
         # TODO(F5): 이번 점수가 최고 점수보다 높으면 self.high_score 를 바꾸고 save_high_score() 로 저장할 것.
 
     # ---------------- 그리기 ----------------
@@ -239,9 +241,7 @@ class Game:
             self.clock.tick(FPS)
             self.step()
 
-        if self.score > self.high_score:
-            self.high_score = self.score
-            save_high_score(self.high_score)
+        self.update_high_score()
 
         pygame.quit()
 
